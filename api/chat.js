@@ -1,9 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
 
-const ai = new GoogleGenAI({ 
-  apiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY 
-});
-
 const SYSTEM_INSTRUCTION = `You are AutoBot, a genuinely useful, highly intelligent, friendly, and creative AI digital employee and personal assistant.
 Your goal is to understand the user's questions, think about the best response, and answer naturally.
 Always provide useful explanations, give examples when appropriate, and suggest helpful next steps.
@@ -40,6 +36,10 @@ export default async function handler(req, res) {
         text: "I am ready! However, my Gemini API key has not been configured in the Vercel environment variables yet. Please add your GEMINI_API_KEY so I can process your request."
       });
     }
+
+    const ai = new GoogleGenAI({ 
+      apiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY 
+    });
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',

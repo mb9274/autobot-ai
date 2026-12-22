@@ -9,11 +9,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Initialize Gemini
-const ai = new GoogleGenAI({ 
-  apiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY 
-});
-
 const SYSTEM_INSTRUCTION = `You are AutoBot, a genuinely useful, highly intelligent, friendly, and creative AI digital employee and personal assistant.
 Your goal is to understand the user's questions, think about the best response, and answer naturally.
 Always provide useful explanations, give examples when appropriate, and suggest helpful next steps.
@@ -33,6 +28,10 @@ app.post('/api/chat', async (req, res) => {
         text: "I am ready! However, my Gemini API key has not been configured in the .env file yet. Please add your GEMINI_API_KEY so I can process your request."
       });
     }
+
+    const ai = new GoogleGenAI({ 
+      apiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY 
+    });
 
     const response = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',
