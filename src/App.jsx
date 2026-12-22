@@ -31,11 +31,39 @@ export default function App() {
   // Voice & Chat tracking
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const latestTranscriptRef = useRef('');
   const [speechCaption, setSpeechCaption] = useState('');
   const recognitionRef = useRef(null);
   
-  // Audio unlock for TTS (browsers block speech synth until user interacts)
+  // Audio & Voice Voice Selection (One Female Voice Only)
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const voiceRef = useRef(null);
+
+  // Initialize and lock a single female voice
+  useEffect(() => {
+    const initVoice = () => {
+      if (voiceRef.current) return;
+      const synth = window.speechSynthesis;
+      const voices = synth.getVoices();
+      if (voices.length === 0) return;
+
+      // Prioritize high-quality natural female voices
+      voiceRef.current = 
+        voices.find(v => v.name.includes('Google UK English Female')) ||
+        voices.find(v => v.name.includes('Microsoft Zira')) ||
+        voices.find(v => v.name.includes('Samantha')) ||
+        voices.find(v => v.name.includes('Microsoft Hazel')) ||
+        voices.find(v => v.name.includes('Female')) ||
+        voices.find(v => v.name.toLowerCase().includes('female')) ||
+        voices.find(v => v.lang.startsWith('en-US')) ||
+        voices[0];
+    };
+
+    initVoice();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = initVoice;
+    }
+  }, []);
 
   const [inputText, setInputText] = useState('');
 
@@ -50,7 +78,7 @@ export default function App() {
   useEffect(() => {
     if (!hasGreeted && audioUnlocked) {
       setHasGreeted(true);
-      speakText("Hello! I'm AutoBot. You can ask me any question you want. I'm here to help!");
+      speakText("Hello! I'm AutoBot. Nice to see you. What would you like me to help you with today?");
       const timer = setTimeout(() => {
         setShowWelcomeCaption(false);
         setMood('idle');
@@ -90,7 +118,22 @@ export default function App() {
     };
   }, [viewport, pathIndex]);
 
-  // --- Voice & Speech Logic ---
+  // --- Intelligence & Voice Logic ---
+
+  const sendToGemini = async (userText) => {
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userText })
+      });
+      const data = await response.json();
+      return data.text || "I'm sorry, I couldn't generate a response.";
+    } catch (error) {
+      console.error(error);
+      return "I'm having trouble connecting to my AI server right now.";
+    }
+  };
   
   const speakText = (text) => {
     if (!window.speechSynthesis) return;
@@ -102,21 +145,20 @@ export default function App() {
     utterance.pitch = 1.05;
     utterance.rate = 1.02;
     
-    // Attempt to pick a clean English voice if available
-    const voices = window.speechSynthesis.getVoices();
-    const preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Premium')));
-    if (preferredVoice) utterance.voice = preferredVoice;
+    if (voiceRef.current) {
+      utterance.voice = voiceRef.current;
+    }
 
     utterance.onend = () => {
       setMood('idle');
       setTimeout(() => setSpeechCaption(''), 2000);
     };
     
-    window.speechSynthesis.cancel(); // Clear queue
+    window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
   };
 
-  const handleTextSubmit = (e) => {
+  const handleTextSubmit = async (e) => {
     e.preventDefault();
     const text = inputText.trim();
     if (!text) return;
@@ -128,13 +170,12 @@ export default function App() {
       setIsListening(false);
     }
 
-    setSpeechCaption(text);
     setInputText('');
+    setSpeechCaption(text);
     setMood('thinking');
     
-    setTimeout(() => {
-      speakText("I read your message: " + text + ". I'll be able to process that fully in Stage 7!");
-    }, 1500);
+    const aiResponse = await sendToGemini(text);
+    speakText(aiResponse);
   };
 
   const handleRobotClick = () => {
@@ -161,12 +202,14 @@ export default function App() {
       setMood('listening');
       setSpeechCaption('Listening...');
       setTranscript('');
+      latestTranscriptRef.current = '';
     };
 
     recognition.onresult = (event) => {
       const current = Array.from(event.results).map((res) => res[0].transcript).join('');
       setTranscript(current);
       setSpeechCaption(current);
+      latestTranscriptRef.current = current;
     };
 
     recognition.onerror = (e) => {
@@ -177,17 +220,15 @@ export default function App() {
       setTimeout(() => setSpeechCaption(''), 3000);
     };
 
-    recognition.onend = () => {
+    recognition.onend = async () => {
       setIsListening(false);
-      // If we got transcript, simulate thinking then replying
-      if (transcript.trim() || speechCaption !== 'Listening...') {
+      const finalInput = latestTranscriptRef.current;
+      
+      if (finalInput) {
         setMood('thinking');
         setSpeechCaption('Thinking...');
-        
-        // Simulate an AI delay
-        setTimeout(() => {
-          speakText("I heard you say: " + (transcript || speechCaption) + ". I'll be able to process that fully in Stage 7!");
-        }, 1500);
+        const aiResponse = await sendToGemini(finalInput);
+        speakText(aiResponse);
       } else {
         setMood('idle');
         setSpeechCaption('');
@@ -252,7 +293,7 @@ export default function App() {
               <p className="text-sm font-medium text-slate-100">
                 {showWelcomeCaption ? (
                   <>
-                    "Hello! I'm AutoBot.<br/>You can ask me any question you want.<br/>I'm here to help!"
+                    "Hello! I'm AutoBot. Nice to see you.<br/>What would you like me to help you with today?"
                   </>
                 ) : (
                   speechCaption
