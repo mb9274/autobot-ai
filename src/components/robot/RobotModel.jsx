@@ -24,6 +24,8 @@ export default function RobotModel({
   const headRef = useRef();
   const leftShoulderRef = useRef();
   const leftElbowRef = useRef();
+  const rightShoulderRef = useRef();
+  const rightElbowRef = useRef();
   const leftHipRef = useRef();
   const leftKneeRef = useRef();
   const rightHipRef = useRef();
