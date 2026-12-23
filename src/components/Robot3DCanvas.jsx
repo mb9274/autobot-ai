@@ -218,7 +218,7 @@ export default function Robot3DCanvas({ mood = 'idle', isSpeaking = false }) {
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     container.appendChild(renderer.domElement);
@@ -598,13 +598,14 @@ export default function Robot3DCanvas({ mood = 'idle', isSpeaking = false }) {
 
     // 60fps Animation Loop for all 8 states
     let frameId;
-    const clock = new THREE.Clock();
+    const clock = new THREE.Timer();
 
     const lerp = (a, b, f) => a + (b - a) * f;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      clock.update();
+      const t = clock.getElapsed();
       const activeMood = moodRef.current;
 
       // Natural blinking
