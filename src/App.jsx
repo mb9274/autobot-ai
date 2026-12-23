@@ -18,6 +18,17 @@ export default function App() {
   const [mood, setMood] = useState('welcome');
   const [targetPos, setTargetPos] = useState(TARGET_POSITIONS.center);
   
+  // Viewport & layout
+  const [pathIndex, setPathIndex] = useState(0);
+  const [viewport, setViewport] = useState(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  // Welcome state tracking
+  const [showWelcomeCaption, setShowWelcomeCaption] = useState(true);
+  const [hasGreeted, setHasGreeted] = useState(false);
+
   // Audio & Voice tracking
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
