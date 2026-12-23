@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
+import * as THREE from 'three';
 import RobotModel from './RobotModel';
 
 export default function RobotScene({
@@ -9,7 +10,7 @@ export default function RobotScene({
 }) {
   return (
     <Canvas
-      shadows
+      shadows={{ type: THREE.PCFShadowMap }}
       dpr={[1, 2]}
       camera={{ position: [0, 0.45, 7.2], fov: 36 }}
       gl={{ antialias: true, alpha: true }}
