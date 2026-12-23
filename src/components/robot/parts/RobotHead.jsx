@@ -180,9 +180,9 @@ export default function RobotHead({
   });
 
   return (
-    <group ref={headRef} position={[0, 1.38, 0]}>
+    <group ref={headRef} position={[0, 1.38, 0]} userData={{ part: 'head' }}>
       {/* Main Midnight-Purple Armored Helmet */}
-      <mesh scale={[1.18, 0.96, 0.98]} material={materials.armorPurple} castShadow>
+      <mesh scale={[1.18, 0.96, 0.98]} material={materials.armorPurple} castShadow userData={{ part: 'head' }}>
         <sphereGeometry args={[0.72, 48, 48]} />
       </mesh>
 
@@ -203,7 +203,7 @@ export default function RobotHead({
 
       {/* Silver & Cyan-Lit Ear Headphones */}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.85, 0, 0]}>
+        <group key={side} position={[side * 0.85, 0, 0]} userData={{ part: 'cheeks' }}>
           <mesh rotation={[0, 0, Math.PI / 2]} material={materials.silverAccent} castShadow>
             <cylinderGeometry args={[0.22, 0.22, 0.13, 32]} />
           </mesh>
@@ -218,7 +218,7 @@ export default function RobotHead({
       ))}
 
       {/* Glossy Dark Digital Face Screen (+Z front) */}
-      <mesh position={[0, -0.02, 0.02]} scale={[1.18, 0.96, 1.0]}>
+      <mesh position={[0, -0.02, 0.02]} scale={[1.18, 0.96, 1.0]} userData={{ part: 'face' }}>
         <sphereGeometry
           args={[0.745, 48, 48, Math.PI / 2 - 0.8, 1.6, 0.94, 1.24]}
         />

@@ -51,7 +51,7 @@ export default function RobotTorso({ materials }) {
   const emblemTex = useMemo(() => createEmblemTexture(), []);
 
   return (
-    <group>
+    <group userData={{ part: 'body' }}>
       {/* Pelvis / Hip Armor */}
       <mesh position={[0, -0.38, 0]} material={materials.armorIndigo} castShadow>
         <cylinderGeometry args={[0.38, 0.32, 0.28, 32]} />
@@ -97,7 +97,7 @@ export default function RobotTorso({ materials }) {
       </mesh>
 
       {/* Unique Glowing Geometric Chest Emblem */}
-      <mesh position={[0, 0.24, 0.495]}>
+      <mesh position={[0, 0.24, 0.495]} userData={{ part: 'emblem' }}>
         <planeGeometry args={[0.36, 0.36]} />
         <meshBasicMaterial map={emblemTex} transparent />
       </mesh>

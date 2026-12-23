@@ -17,6 +17,7 @@ export default function RobotModel({
   mood = 'idle',
   isSpeaking = false,
   onClick,
+  onPartTouched
 }) {
   const rootRef = useRef();
   const headRef = useRef();
@@ -127,7 +128,12 @@ export default function RobotModel({
       ref={rootRef}
       onClick={(e) => {
         e.stopPropagation();
-        if (onClick) onClick();
+        const part = e.object.userData?.part;
+        if (part && onPartTouched) {
+          onPartTouched(part);
+        } else if (onClick) {
+          onClick();
+        }
       }}
       onPointerOver={() => {
         document.body.style.cursor = 'pointer';
@@ -143,18 +149,8 @@ export default function RobotModel({
         mood={mood}
         isSpeaking={isSpeaking}
       />
-      <RobotArm
-        side={-1}
-        materials={materials}
-        shoulderRef={leftShoulderRef}
-        elbowRef={leftElbowRef}
-      />
-      <RobotArm
-        side={1}
-        materials={materials}
-        shoulderRef={rightShoulderRef}
-        elbowRef={rightElbowRef}
-      />
+      <RobotArm side={-1} materials={materials} shoulderRef={leftShoulderRef} elbowRef={leftElbowRef} />
+      <RobotArm side={1} materials={materials} shoulderRef={rightShoulderRef} elbowRef={rightElbowRef} />
       <RobotLeg side={-1} materials={materials} />
       <RobotLeg side={1} materials={materials} />
     </group>

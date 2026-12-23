@@ -7,6 +7,7 @@ export default function RobotScene({
   mood = 'idle',
   isSpeaking = false,
   onRobotClick,
+  onPartTouched
 }) {
   return (
     <Canvas
@@ -16,7 +17,6 @@ export default function RobotScene({
       gl={{ antialias: true, alpha: true }}
       className="h-full w-full"
     >
-      {/* Realistic Studio & Futuristic Lighting */}
       <ambientLight intensity={0.55} />
       <hemisphereLight args={['#c7d2fe', '#090d1f', 1.1]} />
 
@@ -28,7 +28,6 @@ export default function RobotScene({
         shadow-mapSize={[1024, 1024]}
       />
 
-      {/* Electric-blue & cyan rim lights */}
       <pointLight position={[-3.2, 1.5, 3]} intensity={14} color="#00e5ff" />
       <pointLight position={[3.2, 2.2, -2]} intensity={12} color="#6366f1" />
       <pointLight position={[0, -2.1, 1.2]} intensity={10} color="#0ea5e9" />
@@ -37,9 +36,9 @@ export default function RobotScene({
         mood={mood}
         isSpeaking={isSpeaking}
         onClick={onRobotClick}
+        onPartTouched={onPartTouched}
       />
 
-      {/* Soft Realistic Shadow Beneath Hovering Robot */}
       <ContactShadows
         position={[0, -1.78, 0]}
         opacity={0.55}

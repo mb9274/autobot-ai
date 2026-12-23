@@ -5,7 +5,7 @@ export default function RobotArm({
   elbowRef,
 }) {
   return (
-    <group ref={shoulderRef} position={[side * 0.68, 0.54, 0]}>
+    <group ref={shoulderRef} position={[side * 0.68, 0.54, 0]} userData={{ part: 'arm' }}>
       {/* Shoulder Joint & Armored Pauldron */}
       <mesh material={materials.darkMetal} castShadow>
         <sphereGeometry args={[0.135, 24, 24]} />
@@ -70,7 +70,7 @@ export default function RobotArm({
         </mesh>
 
         {/* Detailed 4-Finger Hand + Glowing Cyan Palm Orb */}
-        <group position={[0, -0.47, 0.08]}>
+        <group position={[0, -0.47, 0.08]} userData={{ part: 'hand' }}>
           <mesh material={materials.armorPurple} castShadow>
             <boxGeometry args={[0.115, 0.12, 0.07]} />
           </mesh>

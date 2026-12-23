@@ -76,7 +76,7 @@ export default function App() {
   useEffect(() => {
     if (!hasGreeted && audioUnlocked) {
       setHasGreeted(true);
-      speakText("Hello! I'm AutoBot. Nice to see you. What would you like me to help you with today?");
+      speakText("Heyyy! Welcome back! It's me, Christex Girl. What are we doing today?");
       const timer = setTimeout(() => {
         setShowWelcomeCaption(false);
         setMood('idle');
@@ -176,6 +176,70 @@ export default function App() {
     speakText(aiResponse);
   };
 
+  const handlePartTouched = (part) => {
+    if (!audioUnlocked) setAudioUnlocked(true);
+    let responses = [];
+    let newMood = 'idle';
+    
+    switch (part) {
+      case 'face': // Eyes mapping mapped to face mesh here
+        responses = [
+          "Heyyy! My eyes! That tickles!",
+          "Watch out, my optical sensors are ticklish!",
+          "Hehe! Don't poke my eyes!"
+        ];
+        newMood = 'playful';
+        break;
+      case 'head':
+        responses = [
+          "Aww, be gentle with me!",
+          "I love a good head pat!",
+          "Hey! Watch the antenna!"
+        ];
+        newMood = 'happy';
+        break;
+      case 'cheeks':
+        responses = [
+          "You're making me blush!",
+          "Oh stop it, you!",
+          "Hehe, that's sweet!"
+        ];
+        newMood = 'shy';
+        break;
+      case 'arm':
+      case 'hand':
+        responses = [
+          "Hello! Give me a high five!",
+          "Up top!",
+          "Need a helping hand?"
+        ];
+        newMood = 'excited';
+        break;
+      case 'feet':
+        responses = [
+          "Hey! Don't tickle my feet!",
+          "Whoa! Almost lost my balance!",
+          "My boots are ticklish!"
+        ];
+        newMood = 'surprised';
+        break;
+      case 'body':
+      case 'emblem':
+      default:
+        responses = [
+          "Stop that! That hurt!",
+          "Hey! Watch where you're poking!",
+          "Ouch! Be careful!"
+        ];
+        newMood = 'concerned';
+        break;
+    }
+    
+    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+    setMood(newMood);
+    speakText(randomResponse);
+  };
+
   const handleRobotClick = () => {
     if (!audioUnlocked) setAudioUnlocked(true);
     
@@ -265,11 +329,13 @@ export default function App() {
             e.stopPropagation();
             handleRobotClick();
           }}
-          title="Click to talk to AutoBot"
+          title="Click to talk to Christex Girl"
         >
           <RobotScene
             mood={mood}
             isSpeaking={mood === 'speaking'}
+            onPartTouched={handlePartTouched}
+            onRobotClick={handleRobotClick}
           />
         </div>
 
@@ -291,7 +357,7 @@ export default function App() {
               <p className="text-sm font-medium text-slate-100">
                 {showWelcomeCaption ? (
                   <>
-                    "Hello! I'm AutoBot. Nice to see you.<br/>What would you like me to help you with today?"
+                    "Heyyy! Welcome back!<br/>It's me, Christex Girl.<br/>What are we doing today?"
                   </>
                 ) : (
                   speechCaption
@@ -313,7 +379,7 @@ export default function App() {
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Type a message or click AutoBot to speak..."
+            placeholder="Type a message or click Christex Girl to speak..."
             className="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-400 focus:outline-none"
           />
           <button

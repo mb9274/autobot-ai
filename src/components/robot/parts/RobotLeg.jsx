@@ -2,7 +2,7 @@ export default function RobotLeg({ side = 1, materials }) {
   const x = side * 0.27;
 
   return (
-    <group position={[x, -0.5, 0]}>
+    <group position={[x, -0.5, 0]} userData={{ part: 'feet' }}>
       {/* Hip Ball Joint */}
       <mesh material={materials.darkMetal} castShadow>
         <sphereGeometry args={[0.13, 24, 24]} />
