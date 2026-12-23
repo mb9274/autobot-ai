@@ -33,16 +33,20 @@ export default async function handler(req, res) {
     const { message } = req.body;
     if (!message) return res.status(400).json({ error: 'Message required' });
 
-    if (!process.env.GEMINI_API_KEY && !process.env.AI_API_KEY) {
-      console.warn('WARNING: No GEMINI_API_KEY found in environment variables.');
+    const rawKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY || '';
+    // Strip accidental quotes and whitespace that often happen when pasting into Vercel
+    const cleanKey = rawKey.replace(/^["']|["']$/g, '').trim();
+
+    if (!cleanKey) {
+      console.warn('WARNING: No valid API key found in environment variables.');
       const envKeys = Object.keys(process.env).filter(k => k.includes('GEMINI') || k.includes('API')).join(', ') || 'none';
       return res.json({ 
-        text: `Diagnostic Info: Vercel serverless function ran, but process.env.GEMINI_API_KEY is missing. Keys found with 'API' or 'GEMINI': [${envKeys}]. Please ensure the key is saved in Vercel settings and the project is explicitly redeployed.`
+        text: `Diagnostic Info: Vercel serverless function ran, but API key is missing. Keys found with 'API' or 'GEMINI': [${envKeys}]. Please ensure the key is saved in Vercel settings and the project is explicitly redeployed.`
       });
     }
 
     const ai = new GoogleGenAI({ 
-      apiKey: process.env.GEMINI_API_KEY || process.env.AI_API_KEY 
+      apiKey: cleanKey 
     });
 
     const response = await ai.models.generateContent({
@@ -57,9 +61,16 @@ export default async function handler(req, res) {
     res.status(200).json({ text: response.text });
   } catch (error) {
     console.error('Gemini API Error:', error);
+    
+    // Provide safe debugging info about the key format without exposing it
+    const rawKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY || '';
+    const cleanKey = rawKey.replace(/^["']|["']$/g, '').trim();
+    const keyPrefix = cleanKey ? cleanKey.substring(0, 5) : 'empty';
+    const keyLength = cleanKey ? cleanKey.length : 0;
+
     res.status(500).json({ 
       error: 'Failed to process request with Gemini API.',
-      details: error.message || String(error)
+      details: `${error.message || String(error)} | Debug: Key length ${keyLength}, starts with ${keyPrefix}...`
     });
   }
 }
