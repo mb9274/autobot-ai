@@ -37,31 +37,29 @@ export default function App() {
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const voiceRef = useRef(null);
 
-  // Initialize and lock a single female voice
-  useEffect(() => {
-    const initVoice = () => {
-      if (voiceRef.current) return;
-      const synth = window.speechSynthesis;
-      const voices = synth.getVoices();
-      if (voices.length === 0) return;
-
-      // Prioritize high-quality natural female voices
-      voiceRef.current = 
-        voices.find(v => v.name.includes('Google UK English Female')) ||
-        voices.find(v => v.name.includes('Microsoft Zira')) ||
-        voices.find(v => v.name.includes('Samantha')) ||
-        voices.find(v => v.name.includes('Microsoft Hazel')) ||
-        voices.find(v => v.name.includes('Female')) ||
-        voices.find(v => v.name.toLowerCase().includes('female')) ||
-        voices.find(v => v.lang.startsWith('en-US')) ||
-        voices[0];
-    };
-
-    initVoice();
-    if (window.speechSynthesis) {
-      window.speechSynthesis.onvoiceschanged = initVoice;
-    }
-  }, []);
+    // Initialize and lock a single youthful female voice
+    useEffect(() => {
+      const initVoice = () => {
+        if (voiceRef.current) return;
+        const synth = window.speechSynthesis;
+        const voices = synth.getVoices();
+        if (voices.length === 0) return;
+  
+        // Prioritize youthful, natural female voices
+        const preferredNames = ['Samantha', 'Google US English', 'Microsoft Zira', 'Karen', 'Tessa', 'Victoria'];
+        let selected = null;
+        for (const name of preferredNames) {
+           selected = voices.find(v => v.name.includes(name));
+           if (selected) break;
+        }
+        voiceRef.current = selected || voices.find(v => v.name.toLowerCase().includes('female')) || voices[0];
+      };
+  
+      initVoice();
+      if (window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = initVoice;
+      }
+    }, []);
 
   const [inputText, setInputText] = useState('');
 
@@ -126,9 +124,13 @@ export default function App() {
         body: JSON.stringify({ message: userText })
       });
       const data = await response.json();
+      if (!response.ok) {
+        console.error("API Error Response:", data);
+        return `I encountered an error: ${data.details || data.error || 'Server error'}. Please check the console.`;
+      }
       return data.text || "I'm sorry, I couldn't generate a response.";
     } catch (error) {
-      console.error(error);
+      console.error("Network or parsing error:", error);
       return "I'm having trouble connecting to my AI server right now.";
     }
   };
@@ -140,8 +142,8 @@ export default function App() {
     
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
-    utterance.pitch = 1.05;
-    utterance.rate = 1.02;
+    utterance.pitch = 1.35; // Higher pitch for a younger, 17-year-old sounding voice
+    utterance.rate = 1.05;
     
     if (voiceRef.current) {
       utterance.voice = voiceRef.current;
