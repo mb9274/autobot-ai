@@ -24,8 +24,9 @@ app.post('/api/chat', async (req, res) => {
     // Handle missing API key gracefully during local testing
     if (!process.env.GEMINI_API_KEY && !process.env.AI_API_KEY) {
       console.warn('WARNING: No GEMINI_API_KEY found in environment variables.');
+      const envKeys = Object.keys(process.env).filter(k => k.includes('GEMINI') || k.includes('API')).join(', ') || 'none';
       return res.json({ 
-        text: "I am ready! However, my Gemini API key has not been configured in the .env file yet. Please add your GEMINI_API_KEY so I can process your request."
+        text: `Diagnostic Info: Express server ran, but process.env.GEMINI_API_KEY is missing. Keys found with 'API' or 'GEMINI': [${envKeys}]. Please ensure the key is saved in Vercel settings and the project is explicitly redeployed.`
       });
     }
 
