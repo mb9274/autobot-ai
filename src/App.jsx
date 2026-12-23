@@ -19,7 +19,6 @@ export default function App() {
   const [targetPos, setTargetPos] = useState(TARGET_POSITIONS.center);
   
   // Viewport & layout
-  const [pathIndex, setPathIndex] = useState(0);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
     h: typeof window !== 'undefined' ? window.innerHeight : 800,
@@ -92,30 +91,22 @@ export default function App() {
     return () => clearTimeout(fallbackTimer);
   }, [hasGreeted, audioUnlocked]);
 
-  // Smooth floating path logic
+  // Handle responsive resize bounds
   useEffect(() => {
-    const interval = setInterval(() => {
-      setPathIndex((prev) => (prev + 1) % VIEWPORT_PATH.length);
-    }, 6500); // Slower, more elegant movement
-    return () => clearInterval(interval);
+    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const { boxWidth, boxHeight, targetX, targetY } = useMemo(() => {
+  const { boxWidth, boxHeight } = useMemo(() => {
     const w = Math.min(Math.max(viewport.w * 0.32, 240), 400);
     const h = Math.min(Math.max(viewport.h * 0.52, 320), 540);
-    const padX = 32;
-    const padY = 32;
-    const maxOffsetX = Math.max(0, (viewport.w - w) / 2 - padX);
-    const maxOffsetY = Math.max(0, (viewport.h - h) / 2 - padY);
-    const [nx, ny] = VIEWPORT_PATH[pathIndex];
 
     return {
       boxWidth: w,
-      boxHeight: h,
-      targetX: nx * maxOffsetX,
-      targetY: ny * maxOffsetY,
+      boxHeight: h
     };
-  }, [viewport, pathIndex]);
+  }, [viewport]);
 
   // --- Intelligence, Movement, & Voice Logic ---
 
