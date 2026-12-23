@@ -3,30 +3,22 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Mic, MicOff, Settings, Volume2 } from 'lucide-react';
 import RobotScene from './components/robot/RobotScene';
 
-const VIEWPORT_PATH = [
-  [0, 0],
-  [-1, -1],
-  [0, -1],
-  [1, -1],
-  [1, 0],
-  [0, 0],
-  [-1, 0],
-  [0, 0],
-];
+// 3D World Target Positions for actual walking (X, Z coordinates)
+const TARGET_POSITIONS = {
+  center: [0, 0],
+  left: [-3.5, 0],
+  right: [3.5, 0],
+  closer: [0, 3],
+  away: [0, -3],
+  topLeft: [-3.5, -2],
+  topRight: [3.5, -2]
+};
 
 export default function App() {
   const [mood, setMood] = useState('welcome');
-  const [pathIndex, setPathIndex] = useState(0);
-  const [viewport, setViewport] = useState(() => ({
-    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
-    h: typeof window !== 'undefined' ? window.innerHeight : 800,
-  }));
-
-  // Welcome state tracking
-  const [showWelcomeCaption, setShowWelcomeCaption] = useState(true);
-  const [hasGreeted, setHasGreeted] = useState(false);
+  const [targetPos, setTargetPos] = useState(TARGET_POSITIONS.center);
   
-  // Voice & Chat tracking
+  // Audio & Voice tracking
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const latestTranscriptRef = useRef('');
@@ -114,7 +106,35 @@ export default function App() {
     };
   }, [viewport, pathIndex]);
 
-  // --- Intelligence & Voice Logic ---
+  // --- Intelligence, Movement, & Voice Logic ---
+
+  const handleCommand = (text) => {
+    const lower = text.toLowerCase();
+    let handled = false;
+    
+    if (lower.includes('move left') || lower.includes('go left')) {
+      setTargetPos(TARGET_POSITIONS.left);
+      handled = true;
+    } else if (lower.includes('move right') || lower.includes('go right')) {
+      setTargetPos(TARGET_POSITIONS.right);
+      handled = true;
+    } else if (lower.includes('center') || lower.includes('centre')) {
+      setTargetPos(TARGET_POSITIONS.center);
+      handled = true;
+    } else if (lower.includes('closer') || lower.includes('come here')) {
+      setTargetPos(TARGET_POSITIONS.closer);
+      handled = true;
+    } else if (lower.includes('away') || lower.includes('back')) {
+      setTargetPos(TARGET_POSITIONS.away);
+      handled = true;
+    } else if (lower.includes('stop') || lower.includes('stay')) {
+      // The 3D model will handle stopping at its current position internally
+      setMood('idle');
+      handled = true;
+    }
+    
+    return handled;
+  };
 
   const sendToGemini = async (userText) => {
     try {
@@ -135,16 +155,41 @@ export default function App() {
     }
   };
   
-  const speakText = (text) => {
-    if (!window.speechSynthesis) return;
+  const speakText = async (text) => {
     setMood('speaking');
     setSpeechCaption(text);
+
+    try {
+      // 1. Attempt to use premium ElevenLabs Voice Cloning
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.onended = () => {
+          setMood('idle');
+          setTimeout(() => setSpeechCaption(''), 2000);
+        };
+        await audio.play();
+        return; // Success, skip fallback
+      }
+    } catch (e) {
+      console.warn("ElevenLabs TTS failed or not configured, falling back to browser TTS.");
+    }
+    
+    // 2. Fallback to standard browser TTS if ElevenLabs isn't configured yet
+    if (!window.speechSynthesis) return;
     
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
-    utterance.volume = 1.0; // Max volume for loudness and clarity
-    utterance.pitch = 1.1; // Balanced pitch: expressive and warm without being squeaky
-    utterance.rate = 1.0; // Natural speaking pace for clarity
+    utterance.volume = 1.0; 
+    utterance.pitch = 1.1; 
+    utterance.rate = 1.0; 
     
     if (voiceRef.current) {
       utterance.voice = voiceRef.current;
@@ -173,6 +218,14 @@ export default function App() {
 
     setInputText('');
     setSpeechCaption(text);
+
+    if (handleCommand(text)) {
+      setMood('idle');
+      setTimeout(() => setSpeechCaption(''), 2000);
+      speakText("Got it. Moving.");
+      return;
+    }
+
     setMood('thinking');
     
     const aiResponse = await sendToGemini(text);
@@ -290,6 +343,13 @@ export default function App() {
       const finalInput = latestTranscriptRef.current;
       
       if (finalInput) {
+        if (handleCommand(finalInput)) {
+          setMood('idle');
+          setSpeechCaption('');
+          speakText("Okay! Moving now.");
+          return;
+        }
+
         setMood('thinking');
         setSpeechCaption('Thinking...');
         const aiResponse = await sendToGemini(finalInput);
@@ -306,50 +366,43 @@ export default function App() {
 
   return (
     <main 
-      className="relative flex h-screen w-screen items-center justify-center overflow-hidden"
+      className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-transparent"
       onClick={() => { if (!audioUnlocked) setAudioUnlocked(true); }}
     >
       {/* Audio Unlock Overlay (Optional invisible trigger if needed) */}
       {!audioUnlocked && (
-        <div className="absolute inset-0 z-0 flex items-end justify-center pb-8">
+        <div className="absolute inset-0 z-0 flex items-end justify-center pb-8 pointer-events-none">
           <p className="text-xs text-white/30 tracking-widest uppercase">Click anywhere to unlock audio</p>
         </div>
       )}
 
-      {/* Floating 3D Robot Container */}
-      <motion.div
-        animate={{ x: targetX, y: targetY }}
-        transition={{
-          duration: 3.2,
-          ease: [0.34, 1.15, 0.64, 1], // Custom spring-like easing for elegant floats
+      {/* Full-Screen 3D Canvas Context */}
+      <div 
+        className="absolute inset-0 z-10 cursor-pointer touch-none" 
+        onClick={(e) => {
+          e.stopPropagation();
+          handleRobotClick();
         }}
-        style={{ width: boxWidth, height: boxHeight }}
-        className="relative z-10 flex flex-col items-center justify-center"
+        title="Click anywhere to talk to Christex Girl"
       >
-        <div 
-          className="relative h-full w-full cursor-pointer touch-none" 
-          onClick={(e) => {
-            e.stopPropagation();
-            handleRobotClick();
-          }}
-          title="Click to talk to Christex Girl"
-        >
-          <RobotScene
-            mood={mood}
-            isSpeaking={mood === 'speaking'}
-            onPartTouched={handlePartTouched}
-            onRobotClick={handleRobotClick}
-          />
-        </div>
+        <RobotScene
+          mood={mood}
+          isSpeaking={mood === 'speaking'}
+          onPartTouched={handlePartTouched}
+          onRobotClick={handleRobotClick}
+          targetPos={targetPos}
+        />
+      </div>
 
-        {/* Temporary Speech / Welcome Captions */}
+      {/* Temporary Speech / Welcome Captions Overlay */}
+      <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-end pb-28">
         <AnimatePresence>
           {(showWelcomeCaption || speechCaption) && (
             <motion.div
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="absolute -bottom-8 w-max max-w-[280px] sm:max-w-sm rounded-2xl border border-cyan-500/20 bg-[#060a19]/80 px-5 py-3 text-center shadow-lg shadow-cyan-900/20 backdrop-blur-md"
+              className="w-max max-w-[280px] sm:max-w-sm rounded-2xl border border-cyan-500/20 bg-[#060a19]/80 px-5 py-3 text-center shadow-lg shadow-cyan-900/20 backdrop-blur-md"
             >
               {isListening && (
                 <Mic className="mx-auto mb-1.5 h-4 w-4 animate-pulse text-cyan-400" />
@@ -357,7 +410,7 @@ export default function App() {
               {mood === 'speaking' && (
                 <Volume2 className="mx-auto mb-1.5 h-4 w-4 animate-pulse text-cyan-400" />
               )}
-              <p className="text-sm font-medium text-slate-100">
+              <p className="text-sm font-medium text-slate-100 leading-relaxed">
                 {showWelcomeCaption ? (
                   <>
                     "Heyyy! Welcome back!<br/>It's me, Christex Girl.<br/>What are we doing today?"
@@ -369,7 +422,7 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </div>
 
       {/* Minimal Text Input */}
       <div className="absolute bottom-8 z-20 flex w-full max-w-md px-6 justify-center left-1/2 -translate-x-1/2">
