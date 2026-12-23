@@ -45,8 +45,8 @@ export default function App() {
         const voices = synth.getVoices();
         if (voices.length === 0) return;
   
-        // Prioritize youthful, natural female voices
-        const preferredNames = ['Samantha', 'Google US English', 'Microsoft Zira', 'Karen', 'Tessa', 'Victoria'];
+        // Prioritize premium, natural, high-quality female voices
+        const preferredNames = ['Google UK English Female', 'Google US English', 'Samantha', 'Microsoft Zira', 'Karen', 'Tessa', 'Victoria'];
         let selected = null;
         for (const name of preferredNames) {
            selected = voices.find(v => v.name.includes(name));
@@ -142,8 +142,9 @@ export default function App() {
     
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
-    utterance.pitch = 1.35; // Higher pitch for a younger, 17-year-old sounding voice
-    utterance.rate = 1.05;
+    utterance.volume = 1.0; // Max volume for loudness and clarity
+    utterance.pitch = 1.1; // Balanced pitch: expressive and warm without being squeaky
+    utterance.rate = 1.0; // Natural speaking pace for clarity
     
     if (voiceRef.current) {
       utterance.voice = voiceRef.current;

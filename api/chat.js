@@ -11,7 +11,7 @@ Never give empty acknowledgements.
 Never say you will implement something in a future development stage. Act as a fully capable assistant right now.`;
 
 export default async function handler(req, res) {
-  // CORS configuration if needed
+  // CORS configuration
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
@@ -21,8 +21,12 @@ export default async function handler(req, res) {
   );
 
   if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
+    return res.status(200).end();
+  }
+
+  // Health check endpoint to verify the serverless function is alive on Vercel
+  if (req.method === 'GET') {
+    return res.status(200).json({ status: 'ok', message: 'Christex Girl API is running.' });
   }
 
   if (req.method !== 'POST') {
@@ -30,8 +34,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message } = req.body;
-    if (!message) return res.status(400).json({ error: 'Message required' });
+    const { message } = req.body || {};
+    if (!message) {
+      return res.status(400).json({ error: 'Message required in request body' });
+    }
 
     const rawKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY || '';
     // Strip accidental quotes and whitespace that often happen when pasting into Vercel
