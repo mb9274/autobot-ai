@@ -17,14 +17,17 @@ export default function RobotModel({
   mood = 'idle',
   isSpeaking = false,
   onClick,
-  onPartTouched
+  onPartTouched,
+  targetPos = [0, 0]
 }) {
   const rootRef = useRef();
   const headRef = useRef();
   const leftShoulderRef = useRef();
   const leftElbowRef = useRef();
-  const rightShoulderRef = useRef();
-  const rightElbowRef = useRef();
+  const leftHipRef = useRef();
+  const leftKneeRef = useRef();
+  const rightHipRef = useRef();
+  const rightKneeRef = useRef();
 
   const materials = useMemo(() => createRobotMaterials(), []);
 
@@ -32,28 +35,69 @@ export default function RobotModel({
     const t = clock.getElapsedTime();
     const s = 0.1;
 
-    // Gentle continuous hovering (no walking!)
-    let targetY = -0.05 + Math.sin(t * 2.0) * 0.06;
+    // --- Spatial 3D Movement and Walking Kinematics ---
+    let currentX = rootRef.current?.position.x || 0;
+    let currentZ = rootRef.current?.position.z || 0;
+    
+    const dx = targetPos[0] - currentX;
+    const dz = targetPos[1] - currentZ;
+    const distanceToTarget = Math.sqrt(dx * dx + dz * dz);
+    const isWalking = distanceToTarget > 0.05;
 
-    // Note: side=-1 (Left arm, -X) swings outward with NEGATIVE Z.
-    //       side=+1 (Right arm, +X) swings outward with POSITIVE Z.
+    let targetY = -0.05 + Math.sin(t * 2.0) * 0.06;
     let lShoulderX = Math.sin(t * 2.0) * 0.04;
     let lShoulderY = 0;
     let lShoulderZ = -0.1;
     let lElbowX = -0.18;
     let lElbowZ = 0;
-
+    
     let rShoulderX = -Math.sin(t * 2.0) * 0.04;
     let rShoulderY = 0;
     let rShoulderZ = 0.1;
     let rElbowX = -0.18;
     let rElbowZ = 0;
+    
+    let lHipX = 0;
+    let lKneeX = 0;
+    let rHipX = 0;
+    let rKneeX = 0;
 
     let headRotX = -pointer.y * 0.12;
     let headRotY = pointer.x * 0.25;
     let headRotZ = 0;
 
-    if (mood === 'welcome') {
+    let targetRotY = 0; // Body rotation
+
+    if (isWalking) {
+      // 1. Rotate body to face target
+      targetRotY = Math.atan2(dx, dz);
+      
+      // 2. Move body towards target in world space
+      const speed = 1.8 * 0.016; // rough delta time approximation
+      currentX += (dx / distanceToTarget) * speed;
+      currentZ += (dz / distanceToTarget) * speed;
+      
+      // 3. Walk Cycle Kinematics
+      const stride = Math.sin(t * 6.5);
+      const strideCos = Math.cos(t * 6.5);
+      
+      targetY = -0.05 + Math.abs(strideCos) * 0.06; // Head bob
+      lHipX = stride * 0.48;
+      rHipX = -stride * 0.48;
+      lKneeX = Math.max(0, -strideCos * 0.55);
+      rKneeX = Math.max(0, strideCos * 0.55);
+      
+      // Arms swing opposite to legs
+      lShoulderX = -stride * 0.45;
+      rShoulderX = stride * 0.45;
+      lElbowX = -0.25;
+      rElbowX = -0.25;
+      
+      // Head looks around slightly while walking
+      headRotY = Math.sin(t * 3.25) * 0.06;
+    } else {
+      // Idle / Stationary animations
+      if (mood === 'welcome') {
       // Natural outward-and-upward right-hand wave with palm facing viewer
       targetY = -0.02 + Math.sin(t * 2.4) * 0.05;
       rShoulderZ = 2.15;
@@ -98,8 +142,21 @@ export default function RobotModel({
       lShoulderZ = -0.22;
       rShoulderZ = 0.22;
     }
+    }
 
     if (rootRef.current) {
+      if (isWalking) {
+        rootRef.current.position.x = currentX;
+        rootRef.current.position.z = currentZ;
+        // Smoothly rotate the body to face the walking direction
+        let diff = targetRotY - rootRef.current.rotation.y;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        rootRef.current.rotation.y += diff * 0.1;
+      } else {
+        // Smoothly return body rotation to face front
+        rootRef.current.rotation.y = lerp(rootRef.current.rotation.y, 0, s);
+      }
       rootRef.current.position.y = lerp(rootRef.current.position.y, targetY, s);
     }
     if (headRef.current) {
@@ -120,6 +177,14 @@ export default function RobotModel({
       rightShoulderRef.current.rotation.z = lerp(rightShoulderRef.current.rotation.z, rShoulderZ, s);
       rightElbowRef.current.rotation.x = lerp(rightElbowRef.current.rotation.x, rElbowX, s);
       rightElbowRef.current.rotation.z = lerp(rightElbowRef.current.rotation.z, rElbowZ, s);
+    }
+    if (leftHipRef.current && leftKneeRef.current) {
+      leftHipRef.current.rotation.x = lerp(leftHipRef.current.rotation.x, lHipX, s);
+      leftKneeRef.current.rotation.x = lerp(leftKneeRef.current.rotation.x, lKneeX, s);
+    }
+    if (rightHipRef.current && rightKneeRef.current) {
+      rightHipRef.current.rotation.x = lerp(rightHipRef.current.rotation.x, rHipX, s);
+      rightKneeRef.current.rotation.x = lerp(rightKneeRef.current.rotation.x, rKneeX, s);
     }
   });
 
@@ -151,8 +216,8 @@ export default function RobotModel({
       />
       <RobotArm side={-1} materials={materials} shoulderRef={leftShoulderRef} elbowRef={leftElbowRef} />
       <RobotArm side={1} materials={materials} shoulderRef={rightShoulderRef} elbowRef={rightElbowRef} />
-      <RobotLeg side={-1} materials={materials} />
-      <RobotLeg side={1} materials={materials} />
+      <RobotLeg side={-1} materials={materials} hipRef={leftHipRef} kneeRef={leftKneeRef} />
+      <RobotLeg side={1} materials={materials} hipRef={rightHipRef} kneeRef={rightKneeRef} />
     </group>
   );
 }

@@ -1,8 +1,8 @@
-export default function RobotLeg({ side = 1, materials }) {
+export default function RobotLeg({ side = 1, materials, hipRef, kneeRef }) {
   const x = side * 0.27;
 
   return (
-    <group position={[x, -0.5, 0]} userData={{ part: 'feet' }}>
+    <group ref={hipRef} position={[x, -0.5, 0]} userData={{ part: 'feet' }}>
       {/* Hip Ball Joint */}
       <mesh material={materials.darkMetal} castShadow>
         <sphereGeometry args={[0.13, 24, 24]} />
@@ -17,7 +17,7 @@ export default function RobotLeg({ side = 1, materials }) {
       </mesh>
 
       {/* Knee Joint + Silver Knee Guard */}
-      <group position={[0, -0.54, 0]}>
+      <group ref={kneeRef} position={[0, -0.54, 0]}>
         <mesh material={materials.darkMetal} castShadow>
           <sphereGeometry args={[0.11, 24, 24]} />
         </mesh>
